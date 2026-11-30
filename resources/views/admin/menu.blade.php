@@ -4,7 +4,7 @@
 
 @section('content')
 <main class="wrap page">
-    <div class="page-head"><div><div class="eyebrow">Admin</div><h1>Menu</h1><p>Add, change or remove vendors and their products.</p></div><a class="btn btn-ghost" href="{{ route('admin.locations') }}">📍 Campus places</a></div>
+    <div class="page-head"><div><div class="eyebrow">Admin</div><h1>Menu</h1><p>Add, change or remove vendors and their products.</p></div><div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn btn-ghost" href="{{ route('admin.shop-applications') }}">🏪 Shop applications @if($pendingShops)<b style="color:var(--orange)">({{ $pendingShops }})</b>@endif</a><a class="btn btn-ghost" href="{{ route('admin.locations') }}">📍 Campus places</a></div></div>
 
     <div class="two-col" style="grid-template-columns:1.4fr 1fr">
         <section class="panel">

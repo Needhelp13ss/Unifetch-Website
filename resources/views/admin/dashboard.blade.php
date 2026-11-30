@@ -10,7 +10,7 @@
     </div>
 
     <div class="kpis">
-        <div class="kpi {{ $stats['pending'] ? 'alert-kpi' : '' }}"><small>Runner applications</small><b>{{ $stats['pending'] }}</b><span><a href="{{ route('admin.runners') }}" style="color:var(--orange);font-weight:600">Review →</a></span></div>
+        <div class="kpi {{ $stats['pending'] ? 'alert-kpi' : '' }}"><small>Runner applications</small><b>{{ $stats['pending'] }}</b><span><a href="{{ route('admin.runners') }}" style="color:var(--orange);font-weight:600">Review →</a> · <a href="{{ route('admin.shop-applications') }}" style="color:var(--orange);font-weight:600">{{ \App\Models\ShopApplication::where('status','pending')->count() }} shop</a></span></div>
         <div class="kpi"><small>Waiting for a runner</small><b>{{ $stats['waiting'] }}</b><span>{{ $stats['active'] }} active orders</span></div>
         <div class="kpi"><small>Orders today</small><b>{{ $stats['orders_today'] }}</b><span>Delivered sales: {{ $m($stats['sales']) }}</span></div>
         <div class="kpi"><small>People</small><b>{{ $stats['customers'] + $stats['runners'] }}</b><span>{{ $stats['customers'] }} customers · {{ $stats['runners'] }} runners</span></div>

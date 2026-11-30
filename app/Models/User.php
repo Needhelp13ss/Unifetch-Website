@@ -82,6 +82,16 @@ class User extends Authenticatable
         return $this->role === 'shop';
     }
 
+    public function shopApplications(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ShopApplication::class);
+    }
+
+    public function pendingShopApplication(): ?ShopApplication
+    {
+        return $this->shopApplications()->where('status', 'pending')->latest()->first();
+    }
+
     public function vendor(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Vendor::class);

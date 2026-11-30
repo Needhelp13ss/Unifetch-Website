@@ -6,15 +6,15 @@ use App\Models\CampusLocation;
 
 /**
  * How a delivery is priced. Change the numbers here.
- *  runner fee = BASE_FEE + STEP_FEE for every full STEP_METERS between the pickup and the drop-off
+ *  runner fee = BASE_FEE (minimum, same place or under 25 m) + STEP_FEE for every full STEP_METERS between the pickup and the drop-off
  *  service fee = SERVICE_FEE on every order (UniFetch's profit)
  */
 class Pricing
 {
-    public const BASE_FEE = 7;
+    public const BASE_FEE = 5;
     public const STEP_METERS = 25;
     public const STEP_FEE = 2;
-    public const SERVICE_FEE = 3;
+    public const SERVICE_FEE = 5;
 
     public static function runnerFee(int $meters): int
     {

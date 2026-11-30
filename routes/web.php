@@ -124,6 +124,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/runner/apply', [RunnerController::class, 'applyForm'])->name('runner.apply.form');
         Route::post('/runner/apply', [RunnerController::class, 'apply'])->name('runner.apply');
 
+        // Customers can apply for a shop account (the admin approves)
+        Route::get('/shop-apply', [\App\Http\Controllers\ShopApplyController::class, 'form'])->name('shop.apply.form');
+        Route::post('/shop-apply', [\App\Http\Controllers\ShopApplyController::class, 'store'])->name('shop.apply');
+
         // Runner Jobs: approved runners only
         Route::middleware('runner')->prefix('jobs')->name('jobs.')->group(function () {
             Route::get('/', [RunnerController::class, 'board'])->name('board');
@@ -159,6 +163,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/orders/{order}/cancel', [Admin\OrderController::class, 'cancel'])->name('orders.cancel');
         Route::delete('/orders/{order}', [Admin\OrderController::class, 'destroy'])->name('orders.destroy');
 
+        Route::get('/shop-applications', [Admin\ShopApplicationController::class, 'index'])->name('shop-applications');
+        Route::patch('/shop-applications/{application}/approve', [Admin\ShopApplicationController::class, 'approve'])->name('shop-applications.approve');
+        Route::patch('/shop-applications/{application}/reject', [Admin\ShopApplicationController::class, 'reject'])->name('shop-applications.reject');
         Route::get('/reports', [Admin\ReportController::class, 'index'])->name('reports');
         Route::get('/locations', [Admin\LocationController::class, 'index'])->name('locations');
         Route::post('/locations', [Admin\LocationController::class, 'store'])->name('locations.store');

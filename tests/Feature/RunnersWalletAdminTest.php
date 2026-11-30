@@ -202,7 +202,7 @@ class RunnersWalletAdminTest extends TestCase
 
         $this->actingAs($user)->post('/errand-services', $this->errandPayload(['fee' => 4]))->assertSessionHasErrors('fee');
         $this->actingAs($user)->post('/errand-services', $payload)->assertRedirect()->assertSessionHasNoErrors();
-        $this->assertEquals(10, Order::firstOrFail()->total);
+        $this->assertEquals(12, Order::firstOrFail()->total);
         $this->actingAs($user)->post('/custom-order', [
             'errand_title' => 'Water', 'errand_details' => 'Any', 'location_id' => 1, 'fee' => 7, 'payment_method' => 'cod',
         ])->assertSessionHasNoErrors();
@@ -284,7 +284,7 @@ class RunnersWalletAdminTest extends TestCase
         $this->assertSame('pending', $order->fresh()->status);
 
         // top up, then it works
-        $this->actingAs($runner)->post('/wallet/topup', ['amount' => 1000])->assertSessionHas('success');
+        $this->actingAs($runner)->post('/wallet/topup', ['amount' => 1000, 'payment_method' => 'gcash'])->assertSessionHas('success');
         $this->actingAs($runner)->post("/jobs/{$order->id}/accept")->assertSessionHas('success');
         $this->actingAs($runner)->post("/jobs/{$order->id}/start", ['photo' => UploadedFile::fake()->image('p.jpg')])->assertSessionHas('success');
         $this->actingAs($runner)->post("/jobs/{$order->id}/complete", ['photo' => UploadedFile::fake()->image('p.jpg')])->assertSessionHas('success');
@@ -347,9 +347,9 @@ class RunnersWalletAdminTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->actingAs($user)->post('/wallet/topup', ['amount' => 5])->assertSessionHasErrors('amount');
-        $this->actingAs($user)->post('/wallet/topup', ['amount' => 999999])->assertSessionHasErrors('amount');
-        $this->actingAs($user)->post('/wallet/topup', ['amount' => 250])->assertSessionHas('success');
+        $this->actingAs($user)->post('/wallet/topup', ['amount' => 5, 'payment_method' => 'gcash'])->assertSessionHasErrors('amount');
+        $this->actingAs($user)->post('/wallet/topup', ['amount' => 999999, 'payment_method' => 'gcash'])->assertSessionHasErrors('amount');
+        $this->actingAs($user)->post('/wallet/topup', ['amount' => 250, 'payment_method' => 'gcash'])->assertSessionHas('success');
 
         $this->assertEquals(250, $user->fresh()->wallet_balance);
         $this->actingAs($user)->get('/wallet')->assertOk()->assertSee('Wallet top-up')->assertSee('₱250');
@@ -398,8 +398,8 @@ class RunnersWalletAdminTest extends TestCase
         $o = Order::firstOrFail();
         $this->assertSame('custom', $o->type);
         $this->assertSame('pending', $o->status);
-        $this->assertEquals(53, $o->total);
-        $this->assertEquals(3, $o->cashToRemit());
+        $this->assertEquals(55, $o->total);
+        $this->assertEquals(5, $o->cashToRemit());
         $this->actingAs($user)->get("/orders/{$o->id}")->assertSee('Print my notes')->assertSee('Looking for runners');
 
         // visible to runners on the board
@@ -432,7 +432,7 @@ class RunnersWalletAdminTest extends TestCase
         ])->assertRedirect();
 
         $o = Order::firstOrFail();
-        $this->assertEquals(37, $user->fresh()->wallet_balance);
+        $this->assertEquals(35, $user->fresh()->wallet_balance);
 
         $this->actingAs($user)->patch("/orders/{$o->id}/cancel");
         $this->assertEquals(100, $user->fresh()->wallet_balance);
@@ -601,8 +601,8 @@ class RunnersWalletAdminTest extends TestCase
         $this->assertSame('errand', $o->type);
         $this->assertSame('Wait in line', $o->errand_category);
         $this->assertSame('pending', $o->status);
-        $this->assertEquals(83, $o->total);
-        $this->assertEquals(3, $o->cashToRemit());
+        $this->assertEquals(85, $o->total);
+        $this->assertEquals(5, $o->cashToRemit());
 
         $this->actingAs($user)->get("/orders/{$o->id}")->assertSee('Looking for runners')->assertSee('Line up at the cashier')->assertSee('Cashier, Main Building');
         $this->actingAs($user)->get('/orders')->assertSee('Errand');
@@ -614,7 +614,7 @@ class RunnersWalletAdminTest extends TestCase
         $this->actingAs($runner)->post("/jobs/{$o->id}/start", ['photo' => UploadedFile::fake()->image('p.jpg')]);
         $this->actingAs($runner)->post("/jobs/{$o->id}/complete", ['photo' => UploadedFile::fake()->image('p.jpg')])->assertSessionHas('success');
         $this->assertSame('delivered', $o->fresh()->status);
-        $this->assertEquals(3, WalletTransaction::where('type', 'remittance')->sum('amount') * -1 ?: WalletTransaction::where('type', 'remittance')->sum('amount'));
+        $this->assertEquals(5, WalletTransaction::where('type', 'remittance')->sum('amount') * -1 ?: WalletTransaction::where('type', 'remittance')->sum('amount'));
     }
 
     public function test_errand_needs_a_valid_category_locations_and_fee(): void
@@ -636,7 +636,7 @@ class RunnersWalletAdminTest extends TestCase
 
         $this->actingAs($user)->post('/errand-services', $this->errandPayload(['errand_category' => 'Pick up a parcel', 'payment_method' => 'wallet']))->assertRedirect();
         $o = Order::firstOrFail();
-        $this->assertEquals(117, $user->fresh()->wallet_balance);
+        $this->assertEquals(115, $user->fresh()->wallet_balance);
 
         $this->actingAs($runner)->post("/jobs/{$o->id}/accept");
         $this->actingAs($runner)->post("/jobs/{$o->id}/start", ['photo' => UploadedFile::fake()->image('p.jpg')]);

@@ -61,12 +61,12 @@ class ProofsChatShopReportsTest extends TestCase
 
     public function test_pricing_rules(): void
     {
-        $this->assertSame(7, Pricing::runnerFee(0));
-        $this->assertSame(7, Pricing::runnerFee(24));
-        $this->assertSame(9, Pricing::runnerFee(25));
-        $this->assertSame(9, Pricing::runnerFee(49));
-        $this->assertSame(11, Pricing::runnerFee(50));
-        $this->assertSame(3, Pricing::SERVICE_FEE);
+        $this->assertSame(5, Pricing::runnerFee(0));   // minimum
+        $this->assertSame(5, Pricing::runnerFee(24));
+        $this->assertSame(7, Pricing::runnerFee(25));  // 7 only once there is extra distance
+        $this->assertSame(7, Pricing::runnerFee(49));
+        $this->assertSame(9, Pricing::runnerFee(50));
+        $this->assertSame(5, Pricing::SERVICE_FEE);
     }
 
     public function test_distance_adds_two_pesos_per_25_meters_and_three_pesos_profit(): void
@@ -86,15 +86,15 @@ class ProofsChatShopReportsTest extends TestCase
         $o = Order::firstOrFail();
         $this->assertSame($meters, (int) $o->distance_m);
         $this->assertEquals(Pricing::runnerFee($meters), $o->delivery_fee);
-        $this->assertEquals(3, $o->service_fee);
-        $this->assertEquals($items->price + Pricing::runnerFee($meters) + 3, $o->total);
+        $this->assertEquals(5, $o->service_fee);
+        $this->assertEquals($items->price + Pricing::runnerFee($meters) + 5, $o->total);
     }
 
     public function test_quote_endpoint(): void
     {
         $u = User::factory()->create();
         $this->actingAs($u)->getJson('/quote?to=' . $this->place('Library')->id)
-            ->assertOk()->assertJson(['runner_fee' => 7, 'service_fee' => 3, 'meters' => 0, 'ready' => true]);
+            ->assertOk()->assertJson(['runner_fee' => 5, 'service_fee' => 5, 'meters' => 0, 'ready' => true]);
     }
 
     public function test_custom_order_fee_cannot_be_below_the_distance_quote(): void
@@ -106,9 +106,9 @@ class ProofsChatShopReportsTest extends TestCase
         ];
         $quote = Pricing::runnerFee(Pricing::meters($this->place('Main Gate'), $this->place('Annex Building')));
 
-        $this->actingAs($u)->post('/custom-order', $payload + ['fee' => 7])->assertSessionHasErrors('fee');
+        $this->actingAs($u)->post('/custom-order', $payload + ['fee' => 5])->assertSessionHasErrors('fee');
         $this->actingAs($u)->post('/custom-order', $payload + ['fee' => $quote])->assertSessionHasNoErrors();
-        $this->assertEquals($quote + 3, Order::firstOrFail()->total);
+        $this->assertEquals($quote + 5, Order::firstOrFail()->total);
     }
 
     // ---------------- photo proofs ----------------
@@ -385,5 +385,82 @@ class ProofsChatShopReportsTest extends TestCase
 
         $this->actingAs($admin)->delete("/admin/locations/{$dorm->id}");
         $this->assertNull($v->fresh()->campus_location_id);
+    }
+
+    public function test_five_peso_minimum_fee_is_accepted_for_the_same_place(): void
+    {
+        $u = User::factory()->create();
+        $gate = $this->place('Main Gate')->id;
+        $this->actingAs($u)->post('/custom-order', [
+            'errand_title' => 'x', 'errand_details' => 'y', 'payment_method' => 'cod',
+            'pickup_id' => $gate, 'location_id' => $gate, 'fee' => 5,
+        ])->assertSessionHasNoErrors();
+        $o = Order::firstOrFail();
+        $this->assertEquals(5, $o->delivery_fee);
+        $this->assertEquals(10, $o->total); // 5 runner + 5 service
+    }
+
+    // ---------------- shop applications ----------------
+
+    private function applyPayload(array $over = []): array
+    {
+        return $over + ['shop_name' => 'Nena Snacks', 'campus_location_id' => $this->place('Library')->id,
+            'phone' => '09171234567', 'details' => 'Siomai and rice meals'];
+    }
+
+    public function test_customer_applies_and_admin_approves_a_shop(): void
+    {
+        $this->seed(AdminSeeder::class);
+        $admin = User::where('role', 'admin')->first();
+        $u = User::factory()->create();
+
+        $this->actingAs($u)->get('/shop-apply')->assertOk();
+        $this->actingAs($u)->post('/shop-apply', [])->assertSessionHasErrors(['shop_name', 'campus_location_id', 'phone', 'details']);
+        $this->actingAs($u)->post('/shop-apply', $this->applyPayload())->assertRedirect('/dashboard');
+
+        // still a customer until approved, one pending application at a time
+        $this->assertSame('customer', $u->fresh()->role);
+        $this->actingAs($u)->get('/shop')->assertForbidden();
+        $this->actingAs($u)->get('/shop-apply')->assertRedirect('/dashboard');
+        $this->actingAs($u)->get('/dashboard')->assertSee('Shop application pending');
+
+        // only the admin reviews
+        $app = \App\Models\ShopApplication::firstOrFail();
+        $this->actingAs($u)->patch("/admin/shop-applications/{$app->id}/approve")->assertForbidden();
+        $this->actingAs($admin)->get('/admin/shop-applications')->assertOk()->assertSee('Nena Snacks')->assertSee('Siomai and rice meals');
+        $this->actingAs($admin)->patch("/admin/shop-applications/{$app->id}/approve")->assertSessionHas('success');
+
+        $u->refresh();
+        $this->assertTrue($u->isShop());
+        $this->assertSame('Nena Snacks', $u->vendor->name);
+        $this->assertSame($this->place('Library')->id, $u->vendor->campus_location_id);
+        $this->actingAs($u)->get('/shop')->assertOk()->assertSee('Nena Snacks');
+        $this->actingAs($u)->get('/menu')->assertRedirect('/shop');
+        $this->actingAs($u)->get('/shop-apply')->assertRedirect('/shop'); // shops can't apply again
+    }
+
+    public function test_rejected_application_can_try_again_and_runners_cannot_apply(): void
+    {
+        $this->seed(AdminSeeder::class);
+        $admin = User::where('role', 'admin')->first();
+        $u = User::factory()->create();
+        $this->actingAs($u)->post('/shop-apply', $this->applyPayload());
+        $app = \App\Models\ShopApplication::firstOrFail();
+
+        $this->actingAs($admin)->patch("/admin/shop-applications/{$app->id}/reject");
+        $this->assertSame('customer', $u->fresh()->role);
+        $this->assertNull(Vendor::where('name', 'Nena Snacks')->first());
+        $this->actingAs($admin)->patch("/admin/shop-applications/{$app->id}/approve")->assertNotFound(); // already reviewed
+
+        $this->actingAs($u)->post('/shop-apply', $this->applyPayload(['shop_name' => 'Nena Snacks 2']))->assertSessionHasNoErrors();
+        $this->assertSame(2, \App\Models\ShopApplication::count());
+
+        $runner = User::factory()->runner()->create();
+        $this->actingAs($runner)->get('/shop-apply')->assertRedirect('/dashboard');
+        $this->actingAs($runner)->post('/shop-apply', $this->applyPayload(['shop_name' => 'Other']))->assertRedirect('/dashboard');
+        $this->assertSame(2, \App\Models\ShopApplication::count());
+
+        // an existing shop name can't be applied for
+        $this->actingAs(User::factory()->create())->post('/shop-apply', $this->applyPayload(['shop_name' => Vendor::first()->name]))->assertSessionHasErrors('shop_name');
     }
 }

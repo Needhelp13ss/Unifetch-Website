@@ -18,6 +18,7 @@ class MenuController extends Controller
         return view('admin.menu', [
             'vendors' => Vendor::with('owner', 'place')->withCount('products')->orderBy('name')->get(),
             'places' => CampusLocation::orderBy('name')->get(),
+            'pendingShops' => \App\Models\ShopApplication::where('status', 'pending')->count(),
         ]);
     }
 

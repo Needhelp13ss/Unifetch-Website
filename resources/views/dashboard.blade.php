@@ -50,6 +50,22 @@
         </section>
     @endunless
 
+    @if($u->role === 'customer' && !$u->hasPendingRunnerApplication())
+        <section class="panel runner-cta" style="margin-top:22px">
+            @if($u->pendingShopApplication())
+                <div class="ico">⏳</div>
+                <div class="grow"><h3>Shop application pending</h3><p>The admin is reviewing your application for “{{ $u->pendingShopApplication()->shop_name }}”. Once approved, you'll get a shop account to sell your products.</p></div>
+            @else
+                <div class="ico">🏪</div>
+                <div class="grow">
+                    <h3>Want to sell on UniFetch?</h3>
+                    <p>Apply for a shop account. The admin approves every shop before it can sell.</p>
+                </div>
+                <a class="btn btn-dark" href="{{ route('shop.apply.form') }}">Apply for a shop account</a>
+            @endif
+        </section>
+    @endif
+
     <section class="panel" style="padding:22px;margin-top:22px">
         <h2 style="margin:0 0 8px;font-size:1.15rem">Account Information</h2>
         <p style="margin:6px 0;color:var(--muted)"><strong style="color:var(--text)">Student ID:</strong> {{ $u->student_id }}</p>

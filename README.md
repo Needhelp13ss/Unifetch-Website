@@ -21,7 +21,7 @@ Hello everyone! UniFetch is a web-based platform developed as part of our school
 
 ## Update 6: pricing, proofs, chat, shop accounts, reports
 
-- Pricing (`app/Support/Pricing.php`): runner fee = ₱7 + ₱2 for every full 25 m between the shop and the drop-off; service fee ₱3 per order (UniFetch's profit).
+- Pricing (`app/Support/Pricing.php`): runner fee = ₱5 minimum, +₱2 for every full 25 m between the shop and the drop-off; service fee ₱5 per order (UniFetch's profit).
 - Campus places and coordinates: Admin > Menu > Campus places (the coordinates are placeholders, edit them).
 - Photo proofs (shop, runner pickup, runner delivery, customer received), proof of delivery, History, and customer-runner chat.
 - Shop accounts: Admin > Menu > open a vendor > "Shop account". The seller logs in at /login and lands on /shop.
