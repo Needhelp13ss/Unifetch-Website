@@ -67,7 +67,7 @@
                 <div><small>Deliver to</small><b>{{ $order->delivery_location }}</b></div>
                 <div><small>Payment</small><b>{{ $order->payment_label }}</b></div>
                 <div><small>Runner fee · distance</small><b>{{ $m($order->delivery_fee) }} · {{ $order->distance_m }} m</b></div>
-                <div><small>Service fee (UniFetch profit)</small><b>{{ $m($order->service_fee) }}</b></div>
+                <div><small>Transaction fee (UniFetch profit)</small><b>{{ $m($order->service_fee) }}</b></div>
                 @if($order->notes)<div><small>Notes</small><b>{{ $order->notes }}</b></div>@endif
                 @if($order->cashToRemit() > 0)<div><small>Cash runner owes UniFetch</small><b>{{ $m($order->cashToRemit()) }} @if($order->remitted > 0)<span style="color:var(--green)">(settled)</span>@endif</b></div>@endif
             </div>

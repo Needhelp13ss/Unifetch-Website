@@ -10,10 +10,8 @@ use Illuminate\Support\Facades\Storage;
 class OrderPhoto extends Model
 {
     public const KINDS = [
-        'shop_handover' => 'Shop: runner collected the order',
         'runner_pickup' => 'Runner: picked up the order',
         'runner_delivery' => 'Runner: delivered the order',
-        'customer_received' => 'Customer: received the order',
     ];
 
     protected $fillable = ['order_id', 'user_id', 'kind', 'path'];

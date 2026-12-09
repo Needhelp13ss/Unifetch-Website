@@ -103,7 +103,7 @@
 
             <div class="sum-line"><span>Subtotal</span><span>{{ \App\Support\Money::format($subtotal) }}</span></div>
             <div class="sum-line"><span>Runner fee <small style="color:var(--muted)">(<span data-q="distance">{{ $defaultPlace ? $quote['meters'] . ' m' : 'pick a place' }}</span>)</small></span><span data-q="runner">{{ \App\Support\Money::format($quote['runner_fee']) }}</span></div>
-            <div class="sum-line"><span>Service fee</span><span data-q="service">{{ \App\Support\Money::format($quote['service_fee']) }}</span></div>
+            <div class="sum-line"><span>Transaction fee</span><span data-q="service">{{ \App\Support\Money::format($quote['service_fee']) }}</span></div>
             <div class="sum-line total"><span>Total</span><span data-q="total">{{ \App\Support\Money::format($subtotal + $quote['total_fees']) }}</span></div>
             <p class="hint" style="margin-top:8px">Runner fee: ₱{{ \App\Support\Pricing::BASE_FEE }} plus ₱{{ \App\Support\Pricing::STEP_FEE }} for every {{ \App\Support\Pricing::STEP_METERS }} m from the shop to you.</p>
 

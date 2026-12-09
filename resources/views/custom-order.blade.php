@@ -99,7 +99,7 @@
             </div>
             <div class="sum-line"><span>Distance</span><span data-q="distance">pick a place</span></div>
             <div class="sum-line"><span>Runner fee</span><span data-q="runner">₱{{ $minFee }}</span></div>
-            <div class="sum-line"><span>Service fee</span><span data-q="service">₱{{ \App\Support\Pricing::SERVICE_FEE }}</span></div>
+            <div class="sum-line"><span>Transaction fee</span><span data-q="service">₱{{ \App\Support\Pricing::SERVICE_FEE }}</span></div>
             <div class="sum-line total"><span>You pay</span><span data-q="total">₱{{ $minFee + \App\Support\Pricing::SERVICE_FEE }}</span></div>
 
             <div class="lbl" style="font-weight:700;margin-bottom:8px">Pay the fee with</div>

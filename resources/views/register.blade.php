@@ -553,7 +553,7 @@
                         </div>
                     </div>
 
-                    <div class="form-group">
+                    <div class="form-group" id="studentIdGroup">
                         <label for="student_id">Student ID</label>
                         <input
                             type="text"
@@ -672,6 +672,11 @@
             var runner = document.querySelector('input[name=account_type][value=runner]').checked;
             box.style.display = runner ? '' : 'none';
             box.querySelectorAll('input, select').forEach(function (el) { el.disabled = !runner; });
+            // runners give their UCLM Portal ID below, so the Student ID box is not needed for them
+            var sid = document.getElementById('student_id');
+            document.getElementById('studentIdGroup').style.display = runner ? 'none' : '';
+            sid.disabled = runner;
+            sid.required = !runner;
         }
         document.querySelectorAll('input[name=account_type]').forEach(function (r) { r.addEventListener('change', sync); });
         sync();

@@ -12,7 +12,7 @@ use RuntimeException;
 class Order extends Model
 {
     /**
-     * Runner fee and service fee come from App\Support\Pricing (base + distance, plus the service fee).
+     * Runner fee and transaction fee (service_fee column) come from App\Support\Pricing (base + distance, plus the service fee).
      * Custom orders and errands: the fee the customer offers can't be lower than the quote, and not above the max.
      */
     public const ERRAND_MAX_FEE = 500;
@@ -127,11 +127,8 @@ class Order extends Model
         $running = in_array($this->status, ['preparing', 'on_the_way'], true);
 
         return match ($kind) {
-            'shop_handover' => $user->isShop() && $this->runner_id !== null && ($running || $this->status === 'delivered')
-                && $this->canBeSeenBy($user),
             'runner_pickup' => $user->id === $this->runner_id && $running,
             'runner_delivery' => $user->id === $this->runner_id && $this->status === 'on_the_way',
-            'customer_received' => $user->id === $this->user_id && $this->status === 'delivered',
             default => false,
         };
     }
@@ -328,11 +325,43 @@ class Order extends Model
                 $order->remitted = $order->cashToRemit();
             }
 
+            $order->settleShopsAndFee();
+
             $order->status = 'delivered';
             $order->delivered_at = now();
             $order->save();
             $this->refresh();
         });
+    }
+
+    /**
+     * On delivery the rest of the money goes where it belongs:
+     * the items to each shop's wallet and the transaction fee to the admin wallet.
+     * (A shop without an account yet is held by the admin until it has one.)
+     */
+    private function settleShopsAndFee(): void
+    {
+        $admin = User::where('role', 'admin')->orderBy('id')->first();
+
+        foreach ($this->items->groupBy('vendor_name') as $shopName => $lines) {
+            $amount = (float) $lines->sum(fn ($i) => $i->line_total);
+            if ($amount <= 0) {
+                continue;
+            }
+
+            $owner = User::where('role', 'shop')
+                ->whereHas('vendor', fn ($v) => $v->where('name', $shopName))->orderBy('id')->first();
+
+            if ($owner) {
+                Wallet::credit($owner, $amount, 'sale', "Sale: {$this->order_number}", $this);
+            } elseif ($admin) {
+                Wallet::credit($admin, $amount, 'sale', "Held for {$shopName} (no shop account yet): {$this->order_number}", $this);
+            }
+        }
+
+        if ($admin && (float) $this->service_fee > 0) {
+            Wallet::credit($admin, $this->service_fee, 'fee', "Transaction fee: {$this->order_number}", $this);
+        }
     }
 
     /** Cancel and give the customer's wallet payment back. */

@@ -7,7 +7,7 @@ use App\Support\Money;
 use App\Support\Pricing;
 use Illuminate\Http\Request;
 
-/** Live price quote: distance between places -> runner fee + service fee. */
+/** Live price quote: distance between places -> runner fee + transaction fee. */
 class QuoteController extends Controller
 {
     public function __invoke(Request $request)

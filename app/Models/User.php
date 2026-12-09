@@ -133,6 +133,11 @@ class User extends Authenticatable
             ->sum(fn (Order $o) => $o->cashToRemit());
     }
 
+    public function walletRequests(): HasMany
+    {
+        return $this->hasMany(WalletRequest::class);
+    }
+
     public function cartItems(): HasMany
     {
         return $this->hasMany(CartItem::class);

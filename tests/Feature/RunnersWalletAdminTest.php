@@ -283,8 +283,15 @@ class RunnersWalletAdminTest extends TestCase
         $this->actingAs($runner)->post("/jobs/{$order->id}/accept")->assertSessionHas('error');
         $this->assertSame('pending', $order->fresh()->status);
 
-        // top up, then it works
+        // topping up needs the admin's approval first
         $this->actingAs($runner)->post('/wallet/topup', ['amount' => 1000, 'payment_method' => 'gcash'])->assertSessionHas('success');
+        $this->assertEquals(0, $runner->fresh()->wallet_balance);
+        $this->actingAs($runner)->post("/jobs/{$order->id}/accept")->assertSessionHas('error');
+        $this->seed(\Database\Seeders\AdminSeeder::class);
+        $this->actingAs(User::where('role', 'admin')->first())
+            ->patch('/admin/wallet/requests/' . \App\Models\WalletRequest::firstOrFail()->id . '/approve')->assertSessionHas('success');
+        $this->flushSession();
+        $runner->refresh();
         $this->actingAs($runner)->post("/jobs/{$order->id}/accept")->assertSessionHas('success');
         $this->actingAs($runner)->post("/jobs/{$order->id}/start", ['photo' => UploadedFile::fake()->image('p.jpg')])->assertSessionHas('success');
         $this->actingAs($runner)->post("/jobs/{$order->id}/complete", ['photo' => UploadedFile::fake()->image('p.jpg')])->assertSessionHas('success');
@@ -343,16 +350,18 @@ class RunnersWalletAdminTest extends TestCase
 
     // ---------------- wallet ----------------
 
-    public function test_topup_validates_and_records_history(): void
+    public function test_topup_validates_and_waits_for_admin_approval(): void
     {
         $user = User::factory()->create();
 
         $this->actingAs($user)->post('/wallet/topup', ['amount' => 5, 'payment_method' => 'gcash'])->assertSessionHasErrors('amount');
         $this->actingAs($user)->post('/wallet/topup', ['amount' => 999999, 'payment_method' => 'gcash'])->assertSessionHasErrors('amount');
+        $this->actingAs($user)->post('/wallet/topup', ['amount' => 250])->assertSessionHasErrors('payment_method');
         $this->actingAs($user)->post('/wallet/topup', ['amount' => 250, 'payment_method' => 'gcash'])->assertSessionHas('success');
 
-        $this->assertEquals(250, $user->fresh()->wallet_balance);
-        $this->actingAs($user)->get('/wallet')->assertOk()->assertSee('Wallet top-up')->assertSee('₱250');
+        // nothing is added yet
+        $this->assertEquals(0, $user->fresh()->wallet_balance);
+        $this->actingAs($user)->get('/wallet')->assertOk()->assertSee('Waiting for admin approval')->assertSee('₱250');
     }
 
     public function test_cannot_pay_with_wallet_without_enough_money(): void
@@ -609,7 +618,7 @@ class RunnersWalletAdminTest extends TestCase
 
         $this->actingAs($runner)->get('/jobs')->assertSee('Line up at the cashier')->assertSee('Wait in line')->assertSee('Go to');
 
-        // a runner takes it and finishes it: the runner keeps the fee and hands over the 3 peso service fee
+        // a runner takes it and finishes it: the runner keeps the fee and hands over the 5 peso transaction fee
         $this->actingAs($runner)->post("/jobs/{$o->id}/accept")->assertSessionHas('success');
         $this->actingAs($runner)->post("/jobs/{$o->id}/start", ['photo' => UploadedFile::fake()->image('p.jpg')]);
         $this->actingAs($runner)->post("/jobs/{$o->id}/complete", ['photo' => UploadedFile::fake()->image('p.jpg')])->assertSessionHas('success');

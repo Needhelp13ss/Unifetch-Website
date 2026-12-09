@@ -86,7 +86,7 @@
                 <div style="padding:6px 22px 18px">
                     <div class="sum-line"><span>Subtotal</span><span>{{ \App\Support\Money::format($order->subtotal) }}</span></div>
                     <div class="sum-line"><span>Runner fee @if($order->distance_m)<small style="color:var(--muted)">({{ $order->distance_m }} m)</small>@endif</span><span>{{ \App\Support\Money::format($order->delivery_fee) }}</span></div>
-                    <div class="sum-line"><span>Service fee</span><span>{{ \App\Support\Money::format($order->service_fee) }}</span></div>
+                    @if($order->service_fee > 0)<div class="sum-line"><span>Transaction fee</span><span>{{ \App\Support\Money::format($order->service_fee) }}</span></div>@endif
                     <div class="sum-line total"><span>Total</span><span>{{ \App\Support\Money::format($order->total) }}</span></div>
                 </div>
             @endif

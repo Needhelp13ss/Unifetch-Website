@@ -15,15 +15,22 @@ class AuthController extends Controller
         $validated = $request->validate([
             'first_name' => 'required|string|max:100',
             'last_name' => 'required|string|max:100',
-            'student_id' => 'required|string|max:50|unique:users,student_id',
+            'student_id' => 'required_unless:account_type,runner|nullable|string|max:50|unique:users,student_id',
             'email' => 'required|email|max:255|unique:users,email',
             'password' => 'required|string|min:8',
             'account_type' => 'nullable|in:customer,runner',
         ] + RunnerController::applicationRules(null, 'account_type'), RunnerController::applicationMessages());
 
+        $isRunner = ($validated['account_type'] ?? 'customer') === 'runner';
+
+        // A runner's UCLM Portal ID is their student ID, so they are not asked twice.
+        if ($isRunner && User::where('student_id', $validated['portal_id'])->exists()) {
+            return back()->withInput()->withErrors(['portal_id' => 'That Portal ID is already registered.']);
+        }
+
         $user = new User([
             'name' => $validated['first_name'] . ' ' . $validated['last_name'],
-            'student_id' => $validated['student_id'],
+            'student_id' => $isRunner ? $validated['portal_id'] : $validated['student_id'],
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
         ]);

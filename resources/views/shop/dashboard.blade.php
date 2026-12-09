@@ -9,7 +9,7 @@
         <div>
             <div class="eyebrow">Shop account</div>
             <h1>{{ $vendor->name }}</h1>
-            <p>Orders for your products. When a runner collects an order, take a photo as proof.</p>
+            <p>Orders for your products. Prepare the items. The runner collects them and your payment goes to your wallet when the order is delivered.</p>
         </div>
         <form method="POST" action="{{ route('shop.open') }}">@csrf @method('PATCH')
             <button class="btn {{ $vendor->is_open ? 'btn-ghost' : 'btn-primary' }}" type="submit">
@@ -35,17 +35,9 @@
                     <small>{{ $o->items->where('vendor_name', $vendor->name)->map(fn ($i) => $i->quantity . '× ' . $i->name)->implode(', ') }}</small><br>
                     <small>Customer: {{ $o->user->name }} · Runner: {{ $o->runner?->name ?? 'not yet' }} · {{ $o->created_at->format('M j, g:i A') }}</small>
                 </div>
-                @if($o->runner_id && $o->photo('shop_handover'))
-                    <span class="ok-badge">📸 Handover photo saved</span>
-                @elseif($o->runner_id)
-                    <form method="POST" action="{{ route('orders.photos.store', $o) }}" enctype="multipart/form-data" class="inline-form">
-                        @csrf <input type="hidden" name="kind" value="shop_handover">
-                        <div class="field"><input class="input" type="file" name="photo" accept="image/*" capture="environment" required></div>
-                        <button class="btn btn-primary btn-sm" type="submit">📸 Runner collected it</button>
-                    </form>
-                @else
+                @unless($o->runner_id)
                     <small>Waiting for a runner…</small>
-                @endif
+                @endunless
             </div>
         @empty
             <div style="padding:30px;text-align:center;color:var(--muted)">No active orders right now.</div>

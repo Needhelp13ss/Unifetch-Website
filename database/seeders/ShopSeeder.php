@@ -7,7 +7,7 @@ use App\Models\Vendor;
 use Illuminate\Database\Seeder;
 
 /**
- * Sample campus vendors and products for testing the menu, cart and checkout.
+ * The sample products for the menu, cart and checkout, all sold by janle's store.
  * Safe to run more than once (it updates instead of duplicating).
  *
  *   php artisan db:seed --class=ShopSeeder
@@ -75,12 +75,14 @@ class ShopSeeder extends Seeder
             ],
         ];
 
-        foreach ($shops as $shop) {
-            $vendor = Vendor::updateOrCreate(
-                ['name' => $shop['vendor']['name']],
-                $shop['vendor'] + ['is_open' => true]
-            );
+        // One real store sells everything, so nobody depends on the admin to add products.
+        // (Its details are only set the first time, so edits made in the admin are kept.)
+        $vendor = Vendor::firstOrCreate(
+            ['name' => "janle's store"],
+            ['tagline' => 'Meals, drinks, groceries and more', 'location' => 'On campus', 'is_open' => true]
+        );
 
+        foreach ($shops as $shop) {
             foreach ($shop['products'] as [$name, $description, $category, $price, $time, $emoji]) {
                 Product::updateOrCreate(
                     ['vendor_id' => $vendor->id, 'name' => $name],

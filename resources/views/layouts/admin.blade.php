@@ -15,6 +15,7 @@
 <body>
 @php
     $pendingRunners = Auth::user()->isAdmin() ? \App\Models\User::where('role', 'customer')->where('runner_status', 'pending')->count() : 0;
+    $pendingWallet = Auth::user()->isAdmin() ? \App\Models\WalletRequest::where('status', 'pending')->count() : 0;
     $k = trim($__env->yieldContent('nav'));
 @endphp
 <nav class="nav admin-nav">
@@ -27,6 +28,7 @@
             <a href="{{ route('shop.dashboard') }}" class="{{ $k === 'dash' ? 'active' : '' }}">Orders</a>
             <a href="{{ route('shop.products') }}" class="{{ $k === 'products' ? 'active' : '' }}">My products</a>
             <a href="{{ route('history') }}" class="{{ $k === 'history' ? 'active' : '' }}">History</a>
+            <a href="{{ route('shop.wallet') }}" class="{{ $k === 'wallet' ? 'active' : '' }}">Wallet</a>
             <a href="{{ route('profile') }}">Profile</a>
         </div>
         @else
@@ -39,6 +41,7 @@
             <a href="{{ route('admin.users') }}" class="{{ $k === 'users' ? 'active' : '' }}">Users</a>
             <a href="{{ route('admin.orders') }}" class="{{ $k === 'orders' ? 'active' : '' }}">Orders</a>
             <a href="{{ route('admin.menu') }}" class="{{ $k === 'menu' ? 'active' : '' }}">Menu</a>
+            <a href="{{ route('admin.wallet') }}" class="{{ $k === 'wallet' ? 'active' : '' }}">Wallet @if($pendingWallet)<span class="pill-count">{{ $pendingWallet }}</span>@endif</a>
             <a href="{{ route('admin.reports') }}" class="{{ $k === 'reports' ? 'active' : '' }}">Reports</a>
             <a href="{{ route('profile') }}">Profile</a>
         </div>

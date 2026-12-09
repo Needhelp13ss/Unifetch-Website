@@ -6,7 +6,7 @@
 
 @section('content')
 @php
-    $icons = ['topup' => '➕', 'payment' => '🛍️', 'refund' => '↩️', 'earning' => '🛵', 'remittance' => '💸', 'adjustment' => '🛠️'];
+    $icons = ['topup' => '➕', 'payment' => '🛍️', 'refund' => '↩️', 'earning' => '🛵', 'remittance' => '💸', 'adjustment' => '🛠️', 'sale' => '🏪', 'fee' => '🧾', 'cashout' => '💸'];
     $isRunner = Auth::user()->isRunner();
     $withdrawable = $withdrawable ?? max(0, $balance - ($committed ?? 0));
     $activeTab = ($errors->has('cashout_amount') || $errors->has('cashout_method') || $errors->has('account_details')) ? 'cashout' : 'topup';
@@ -36,6 +36,16 @@
 
     <div class="wallet-grid">
         <section class="panel">
+            @if($pending->isNotEmpty())
+                <div class="panel-head"><h2>⏳ Waiting for admin approval</h2></div>
+                @foreach($pending as $r)
+                    <div class="tx">
+                        <div class="dot-ico">{{ $r->kind === 'topup' ? '➕' : '💸' }}</div>
+                        <div class="grow"><b>{{ $r->kind_label }} via {{ $r->method_label }}{{ $r->account ? ' (' . $r->account . ')' : '' }}</b><small>Sent {{ $r->created_at->format('M j, g:i A') }}</small></div>
+                        <div><span class="{{ $r->kind === 'topup' ? 'amt-in' : 'amt-out' }}">{{ \App\Support\Money::format($r->amount) }}</span></div>
+                    </div>
+                @endforeach
+            @endif
             <div class="panel-head"><h2>Recent activity</h2></div>
             @forelse($transactions as $t)
                 <div class="tx">
@@ -128,7 +138,8 @@
                         {{ $errors->first('payment_method') ?: 'Pick what kind of payment method.' }}
                     </div>
 
-                    <button class="btn btn-primary btn-block" type="submit" style="border-radius:999px">Pay</button>
+                    <button class="btn btn-primary btn-block" type="submit" style="border-radius:999px">Send top-up request</button>
+                    <p class="hint" style="margin-top:8px">The admin approves every top-up before the money is added.</p>
                 </form>
             </div>
 
@@ -178,7 +189,8 @@
                         {{ $errors->first('cashout_method') ?: 'Pick what kind of payment method.' }}
                     </div>
 
-                    <button class="btn btn-primary btn-block" type="submit" style="border-radius:999px">Cash out</button>
+                    <button class="btn btn-primary btn-block" type="submit" style="border-radius:999px">Send cash out request</button>
+                    <p class="hint" style="margin-top:8px">The amount is held right away. The admin approves it before it is sent. If it is rejected, the money returns to your wallet.</p>
                 </form>
             </div>
 

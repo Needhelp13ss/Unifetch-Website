@@ -18,8 +18,6 @@ use App\Http\Controllers\OrderChatController;
 use App\Http\Controllers\QuoteController;
 
 
-Route::post('/wallet/cashout', [WalletController::class, 'cashout'])->name('wallet.cashout');
-
 Route::get('/', function () {
     return view('unifetch');
 })->name('home');
@@ -84,6 +82,8 @@ Route::middleware('auth')->group(function () {
     Route::middleware('shop')->prefix('shop')->name('shop.')->group(function () {
         Route::get('/', [Shop\DashboardController::class, 'index'])->name('dashboard');
         Route::patch('/open', [Shop\ProductController::class, 'toggleOpen'])->name('open');
+        Route::get('/wallet', [Shop\WalletController::class, 'index'])->name('wallet');
+        Route::post('/wallet/cashout', [Shop\WalletController::class, 'cashout'])->name('wallet.cashout');
         Route::get('/products', [Shop\ProductController::class, 'index'])->name('products');
         Route::post('/products', [Shop\ProductController::class, 'store'])->name('products.store');
         Route::get('/products/{product}/edit', [Shop\ProductController::class, 'edit'])->name('products.edit');
@@ -119,6 +119,7 @@ Route::middleware('auth')->group(function () {
         // E-wallet
         Route::get('/wallet', [WalletController::class, 'index'])->name('wallet');
         Route::post('/wallet/topup', [WalletController::class, 'topup'])->name('wallet.topup');
+        Route::post('/wallet/cashout', [WalletController::class, 'cashout'])->name('wallet.cashout');
 
         // Customers can apply to become a runner (portal ID, course, school ID photo)
         Route::get('/runner/apply', [RunnerController::class, 'applyForm'])->name('runner.apply.form');
@@ -166,6 +167,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/shop-applications', [Admin\ShopApplicationController::class, 'index'])->name('shop-applications');
         Route::patch('/shop-applications/{application}/approve', [Admin\ShopApplicationController::class, 'approve'])->name('shop-applications.approve');
         Route::patch('/shop-applications/{application}/reject', [Admin\ShopApplicationController::class, 'reject'])->name('shop-applications.reject');
+        Route::get('/wallet', [Admin\WalletController::class, 'index'])->name('wallet');
+        Route::patch('/wallet/requests/{walletRequest}/approve', [Admin\WalletController::class, 'approve'])->name('wallet.approve');
+        Route::patch('/wallet/requests/{walletRequest}/reject', [Admin\WalletController::class, 'reject'])->name('wallet.reject');
+        Route::post('/wallet/withdraw', [Admin\WalletController::class, 'withdraw'])->name('wallet.withdraw');
         Route::get('/reports', [Admin\ReportController::class, 'index'])->name('reports');
         Route::get('/locations', [Admin\LocationController::class, 'index'])->name('locations');
         Route::post('/locations', [Admin\LocationController::class, 'store'])->name('locations.store');

@@ -31,7 +31,7 @@
         </section>
 
         <section class="panel chart-card">
-            <h2>UniFetch profit per day <small>₱{{ \App\Support\Pricing::SERVICE_FEE }} service fee, delivered orders</small></h2>
+            <h2>UniFetch profit per day <small>₱{{ \App\Support\Pricing::SERVICE_FEE }} transaction fee, delivered orders</small></h2>
             <div class="big-num">{{ $m($profitTotal) }} <small>earned in total</small></div>
             {{ Charts::line($dayLabels, $profitPerDay, '₱', 'Profit per day') }}
         </section>

@@ -2,10 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\WalletTransaction;
-use App\Support\Wallet;
+use App\Support\WalletRequests;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class WalletController extends Controller
 {
@@ -26,13 +24,11 @@ class WalletController extends Controller
             'presets' => self::TOPUP_PRESETS,
             'committed' => $committed,
             'withdrawable' => max(0, round($balance - $committed, 2)),
+            'pending' => $user->walletRequests()->where('status', 'pending')->latest()->get(),
         ]);
     }
 
-    /**
-     * Demo top-up: the money is added straight away. In a real deployment
-     * this is the one place to connect GCash / Maya / a payment gateway.
-     */
+    /** Asks the admin to add money. Nothing is added until the admin approves. */
     public function topup(Request $request)
     {
         $data = $request->validate([
@@ -49,15 +45,12 @@ class WalletController extends Controller
         $amount = round((float) $data['amount'], 2);
         $methodLabel = $data['payment_method'] === 'gcash' ? 'GCash' : 'QR PH';
 
-        Wallet::credit($request->user(), $amount, 'topup', "Wallet top-up ({$methodLabel})");
+        WalletRequests::requestTopup($request->user(), $amount, $data['payment_method']);
 
-        return back()->with('success', 'Added ' . \App\Support\Money::format($amount) . " to your wallet via {$methodLabel}.");
+        return back()->with('success', 'Top-up request of ' . \App\Support\Money::format($amount) . " ({$methodLabel}) sent. The money is added once the admin approves it.");
     }
 
-    /**
-     * Demo cash out: deducts from the user's available withdrawable balance
-     * and logs a transaction in Recent activity.
-     */
+    /** Asks the admin to send money out. The amount is held right away and returned if the admin rejects it. */
     public function cashout(Request $request)
     {
         $user = $request->user();
@@ -82,19 +75,8 @@ class WalletController extends Controller
         $methodLabel = $data['cashout_method'] === 'gcash' ? 'GCash' : 'QR PH';
         $account = trim($data['account_details']);
 
-        DB::transaction(function () use ($user, $amount, $methodLabel, $account) {
-            $user->decrement('wallet_balance', $amount);
-            $user->refresh();
+        WalletRequests::requestCashout($user, $amount, $data['cashout_method'], $account);
 
-            WalletTransaction::create([
-                'user_id' => $user->id,
-                'type' => 'remittance',
-                'amount' => -$amount,
-                'balance_after' => $user->wallet_balance,
-                'description' => "Cash out via {$methodLabel} ({$account})",
-            ]);
-        });
-
-        return back()->with('success', 'Cashed out ' . \App\Support\Money::format($amount) . " to your {$methodLabel} ({$account}).");
+        return back()->with('success', 'Cash out request of ' . \App\Support\Money::format($amount) . " to your {$methodLabel} ({$account}) sent. The admin will approve it before the money is sent.");
     }
 }

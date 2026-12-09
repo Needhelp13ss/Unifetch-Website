@@ -26,6 +26,11 @@ class ProofsChatShopReportsTest extends TestCase
         parent::setUp();
         $this->seed(ShopSeeder::class);
         Storage::fake();
+
+        // a second shop, so the tests can check that shops are kept apart
+        $second = Vendor::create(['name' => 'Second Shop', 'is_open' => true]);
+        Product::create(['vendor_id' => $second->id, 'name' => 'Test Item', 'category' => 'meals', 'price' => 30,
+            'prep_time' => '10 min', 'emoji' => '🍽️', 'bg_color' => '#fff', 'is_available' => true]);
     }
 
     private function photo(): UploadedFile
@@ -146,46 +151,38 @@ class ProofsChatShopReportsTest extends TestCase
         $this->assertSame('preparing', $o->fresh()->status);
     }
 
-    public function test_shop_and_customer_proofs_and_who_may_upload(): void
+    public function test_only_the_runner_takes_photos_and_who_may_see_them(): void
     {
         $customer = User::factory()->create();
         $runner = User::factory()->runner()->create(['wallet_balance' => 1000]);
         $o = $this->order($customer);
-        $shopVendor = Vendor::where('name', $o->items->first()->vendor_name)->firstOrFail();
-        $shop = $this->shopUser($shopVendor);
-        $otherShop = $this->shopUser(Vendor::where('id', '!=', $shopVendor->id)->first());
-
-        // no runner yet: the shop can't add the handover photo
-        $this->actingAs($shop)->post("/orders/{$o->id}/photos", ['kind' => 'shop_handover', 'photo' => $this->photo()])->assertSessionHas('error');
+        $shop = $this->shopUser(Vendor::where('name', $o->items->first()->vendor_name)->firstOrFail());
 
         $this->actingAs($runner)->post("/jobs/{$o->id}/accept");
 
-        // another shop has nothing to do with this order
-        $this->actingAs($otherShop)->post("/orders/{$o->id}/photos", ['kind' => 'shop_handover', 'photo' => $this->photo()])->assertForbidden();
-        // the customer can't upload the shop's photo
-        $this->actingAs($customer)->post("/orders/{$o->id}/photos", ['kind' => 'shop_handover', 'photo' => $this->photo()])->assertSessionHas('error');
+        // the shop and the customer don't send photos any more
+        foreach (['shop_handover', 'customer_received'] as $kind) {
+            $this->actingAs($shop)->post("/orders/{$o->id}/photos", ['kind' => $kind, 'photo' => $this->photo()])->assertSessionHasErrors('kind');
+            $this->actingAs($customer)->post("/orders/{$o->id}/photos", ['kind' => $kind, 'photo' => $this->photo()])->assertSessionHasErrors('kind');
+        }
+        // the customer can't upload the runner's photo
+        $this->actingAs($customer)->post("/orders/{$o->id}/photos", ['kind' => 'runner_pickup', 'photo' => $this->photo()])->assertSessionHas('error');
 
-        $this->actingAs($shop)->post("/orders/{$o->id}/photos", ['kind' => 'shop_handover', 'photo' => $this->photo()])->assertSessionHas('success');
-
-        // customer can only add "received" after delivery
-        $this->actingAs($customer)->post("/orders/{$o->id}/photos", ['kind' => 'customer_received', 'photo' => $this->photo()])->assertSessionHas('error');
-
-        $this->actingAs($runner)->post("/jobs/{$o->id}/start", ['photo' => $this->photo()]);
+        $this->actingAs($runner)->post("/orders/{$o->id}/photos", ['kind' => 'runner_pickup', 'photo' => $this->photo()])->assertSessionHas('success');
+        $this->actingAs($runner)->post("/jobs/{$o->id}/start");
         $this->actingAs($runner)->post("/jobs/{$o->id}/complete", ['photo' => $this->photo()]);
-        $this->actingAs($customer)->post("/orders/{$o->id}/photos", ['kind' => 'customer_received', 'photo' => $this->photo()])->assertSessionHas('success');
+        $this->assertSame(2, OrderPhoto::where('order_id', $o->id)->count());
 
-        $this->assertSame(4, OrderPhoto::where('order_id', $o->id)->count());
+        $this->actingAs($customer)->get("/orders/{$o->id}")->assertDontSee('Shop: runner collected')->assertDontSee('Customer: received');
 
         // the photos are private: customer, runner, shop and admin see them, strangers don't
-        $photo = OrderPhoto::where('kind', 'customer_received')->first();
+        $photo = OrderPhoto::where('kind', 'runner_delivery')->first();
+        $this->actingAs($customer)->get("/orders/{$o->id}/photos/{$photo->id}")->assertOk();
         $this->actingAs($runner)->get("/orders/{$o->id}/photos/{$photo->id}")->assertOk();
         $this->actingAs($shop)->get("/orders/{$o->id}/photos/{$photo->id}")->assertOk();
         $this->actingAs(User::factory()->create())->get("/orders/{$o->id}/photos/{$photo->id}")->assertForbidden();
-        $this->actingAs($otherShop)->get("/orders/{$o->id}/photos/{$photo->id}")->assertForbidden();
-
         $this->seed(AdminSeeder::class);
-        $admin = User::where('role', 'admin')->first();
-        $this->actingAs($admin)->get("/admin/orders/{$o->id}/photos/{$photo->id}")->assertOk();
+        $this->actingAs(User::where('role', 'admin')->first())->get("/admin/orders/{$o->id}/photos/{$photo->id}")->assertOk();
     }
 
     public function test_proof_of_delivery_shows_day_time_and_both_names(): void

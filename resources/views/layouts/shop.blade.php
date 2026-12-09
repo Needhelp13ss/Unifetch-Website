@@ -73,5 +73,13 @@
     };
 </script>
 @stack('scripts')
+<script>
+// after a failed submit, bring the first error into view so it can't be missed
+(function () {
+    var els = document.querySelectorAll('.alert.error, .err'), el = null;
+    for (var i = 0; i < els.length; i++) { if (els[i].offsetParent !== null) { el = els[i]; break; } }
+    if (el) setTimeout(function () { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 200);
+})();
+</script>
 </body>
 </html>

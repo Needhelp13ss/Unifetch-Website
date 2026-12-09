@@ -14,6 +14,9 @@ class WalletTransaction extends Model
         'earning' => 'Delivery earning',
         'remittance' => 'Cash remittance',
         'adjustment' => 'Admin adjustment',
+        'sale' => 'Sale',
+        'fee' => 'Transaction fee',
+        'cashout' => 'Cash out',
     ];
 
     protected $fillable = ['user_id', 'order_id', 'type', 'amount', 'balance_after', 'description'];
